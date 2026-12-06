@@ -59,6 +59,13 @@ class SignatureTextWriterTest {
     }
 
     @Test
+    void czechSignerNameKeepsLatinExtendedGlyphsInVisibleText() throws Exception {
+        Rendered rendered = render("Signed by Křivka");
+        assertEquals("Signed by Křivka", rendered.text());
+        assertEquals(Set.of("NotoSans-Regular"), rendered.faces());
+    }
+
+    @Test
     void cyrillicAndGreekStayInTheRegularFace() throws Exception {
         Rendered rendered = render("Signed by Иван Петров Σωκράτης");
         assertEquals("Signed by Иван Петров Σωκράτης", rendered.text());
