@@ -220,7 +220,11 @@ fn set_default_macos() -> Result<String, String> {
 
 /// Installed desktop entry names vary by packaging (template vs binary name).
 #[cfg(target_os = "linux")]
-const LINUX_DESKTOP_CANDIDATES: &[&str] = &["Stirling-PDF.desktop", "stirling-pdf.desktop"];
+const LINUX_DESKTOP_CANDIDATES: &[&str] = &[
+    "Stirling PDF.desktop",
+    "Stirling-PDF.desktop",
+    "stirling-pdf.desktop",
+];
 
 #[cfg(target_os = "linux")]
 fn is_stirling_desktop_handler(handler: &str) -> bool {
@@ -249,11 +253,20 @@ fn linux_desktop_file_exists(name: &str) -> bool {
 }
 
 #[cfg(target_os = "linux")]
+fn first_installed_linux_desktop_file<F>(exists: F) -> Option<&'static str>
+where
+    F: Fn(&str) -> bool,
+{
+    LINUX_DESKTOP_CANDIDATES
+        .iter()
+        .copied()
+        .find(|name| exists(name))
+}
+
+#[cfg(target_os = "linux")]
 fn resolve_linux_desktop_file() -> String {
-    for name in LINUX_DESKTOP_CANDIDATES {
-        if linux_desktop_file_exists(name) {
-            return (*name).to_string();
-        }
+    if let Some(name) = first_installed_linux_desktop_file(linux_desktop_file_exists) {
+        return name.to_string();
     }
     // Matches tauri.conf.json desktopTemplate
     "stirling-pdf.desktop".to_string()
@@ -299,5 +312,38 @@ fn set_default_linux() -> Result<String, String> {
         let error = String::from_utf8_lossy(&result.stderr);
         add_log(format!("Failed to set default: {}", error));
         Err(format!("Failed to set as default: {}", error))
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod linux_default_handler_tests {
+    use super::first_installed_linux_desktop_file;
+
+    #[test]
+    fn detects_debian_desktop_entry_with_spaces() {
+        let found = first_installed_linux_desktop_file(|name| name == "Stirling PDF.desktop");
+        assert_eq!(found, Some("Stirling PDF.desktop"));
+    }
+
+    #[test]
+    fn keeps_older_desktop_entry_names_supported() {
+        for installed in ["Stirling-PDF.desktop", "stirling-pdf.desktop"] {
+            let found = first_installed_linux_desktop_file(|name| name == installed);
+            assert_eq!(found, Some(installed));
+        }
+    }
+
+    #[test]
+    fn prefers_real_installed_debian_entry_over_missing_fallback() {
+        let found = first_installed_linux_desktop_file(|name| {
+            name == "Stirling PDF.desktop" || name == "stirling-pdf.desktop"
+        });
+        assert_eq!(found, Some("Stirling PDF.desktop"));
+    }
+
+    #[test]
+    fn no_installed_candidates_returns_none() {
+        let found = first_installed_linux_desktop_file(|_| false);
+        assert_eq!(found, None);
     }
 }
