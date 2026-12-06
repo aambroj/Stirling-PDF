@@ -565,7 +565,7 @@ class CertSignControllerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"CN=山田 太郎", "CN=Иван Петров", "O=東京"})
+    @ValueSource(strings = {"CN=Křivka", "CN=山田 太郎", "CN=Иван Петров", "O=東京"})
     void visibleSignatureShowsNamesOutsideWesternEuropeanScripts(String subject) throws Exception {
         SignPDFWithCertRequest request = unencryptedPemRequest(unencryptedPemPair(subject));
         request.setShowSignature(true);
